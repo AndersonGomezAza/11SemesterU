@@ -1,0 +1,11 @@
+1. Planteamiento del problema 
+2. Formulación del problema 
+3. Descripción del problema  
+4. Objetivos 
+	4.1 General, 4.2 Específicos 
+5. Alcance 
+6. Mapa de procesos 
+7. Modelo Entidad Relación 
+8. Casos de uso 
+9. Diagrama de clases
+10. Requerimientos Funcionales y No Funcionales

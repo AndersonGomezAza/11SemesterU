@@ -1,0 +1,266 @@
+----------------------------------------------------
+MAPA DE PROCESOS
+----------------------------------------------------
+@startuml
+title Mapa de Procesos – Sistema Experto de Diagnóstico
+
+start
+
+:Inicio del proceso;
+
+partition Usuario {
+  :Abre la aplicación web;
+  :Responde preguntas de síntomas;
+}
+
+partition Frontend_React {
+  :Valida datos y muestra siguiente pregunta;
+  :Envía respuestas en formato JSON;
+}
+
+partition Backend_Express {
+  :Recibe datos de síntomas;
+  :Envía datos al Motor de Inferencia;
+}
+
+partition Motor_Inferencia {
+  :Consulta reglas en MongoDB;
+  :Evalúa condiciones IF–THEN;
+  :Genera diagnóstico probable;
+}
+
+partition Base_de_Datos {
+  :Proporciona reglas y síntomas;
+  :Registra diagnóstico en historial;
+}
+
+partition Backend_Express {
+  :Retorna resultado del diagnóstico;
+}
+
+partition Frontend_React {
+  :Muestra diagnóstico al usuario;
+}
+
+stop
+@enduml
+
+
+
+----------------------------------------------------
+ARQUITECTURA DEL SOFTWARE
+----------------------------------------------------
+@startuml
+title Arquitectura del Sistema Experto de Diagnóstico
+
+rectangle "Usuario" as User
+
+rectangle "Frontend\nReact" as Frontend {
+  component "Interfaz de Preguntas\n(React + Tailwind)" as UI
+}
+
+rectangle "Backend\nNode.js / Express" as Backend {
+  component "API REST" as API
+  component "Motor de Inferencia\n(Reglas IF-THEN)" as Engine
+}
+
+database "MongoDB\nBase de Datos" as DB
+
+User --> UI : 1. Interacción\nResponde preguntas
+UI --> API : 2. Envía respuestas\nHTTP/JSON
+API --> Engine : 3. Procesa síntomas
+Engine --> DB : 4. Consulta reglas
+Engine --> API : 5. Devuelve diagnóstico
+API --> UI : 6. Retorna resultado
+UI --> User : 7. Muestra diagnóstico
+
+@enduml
+
+
+
+----------------------------------------------------
+MODELO ER
+----------------------------------------------------
+@startuml
+title Modelo Entidad–Relación – Sistema Experto de Diagnóstico
+
+entity "Regla" as Regla {
+    * id_regla : ObjectId
+    --
+    * condiciones : [Sintoma]
+    * conclusion : string
+}
+
+entity "Sintoma" as Sintoma {
+    * id_sintoma : ObjectId
+    --
+    * descripcion : string
+}
+
+entity "Diagnostico" as Diagnostico {
+    * id_diagnostico : ObjectId
+    --
+    * fecha : datetime
+    * resultado : string
+    * usuario : string [0..1]
+}
+
+' Relaciones muchos a muchos
+Regla }o--o{ Sintoma : "usa / contiene"
+Diagnostico }o--o{ Sintoma : "incluye"
+Diagnostico }o--o{ Regla : "basado en"
+
+@enduml
+
+
+
+----------------------------------------------------
+CASOS DE USO
+----------------------------------------------------
+@startuml
+left to right direction
+
+actor "Usuario Final" as User
+actor "Administrador" as Admin
+
+rectangle "Sistema Experto" {
+    usecase "CU01 Ingresar síntomas" as CU01
+    usecase "CU02 Obtener diagnóstico" as CU02
+    usecase "CU03 Ver historial personal" as CU03
+    usecase "CU04 Autenticación de administrador" as CU04
+    usecase "CU05 Gestionar reglas" as CU05
+    usecase "CU06 Gestionar síntomas" as CU06
+    usecase "CU07 Consultar diagnósticos globales" as CU07
+    usecase "CU08 Generar reportes" as CU08
+}
+
+User --> CU01
+User --> CU02
+User --> CU03
+
+Admin --> CU01
+Admin --> CU02
+Admin --> CU03
+Admin --> CU04
+Admin --> CU05
+Admin --> CU06
+Admin --> CU07
+Admin --> CU08
+@enduml
+
+
+
+----------------------------------------------------
+DIAGRAMA DE CLASES
+----------------------------------------------------
+@startuml
+title Diagrama de Clases – Sistema Experto Web (React + Node.js)
+
+' ===== Dominio / Lógica de Negocio =====
+class Regla {
+    +id: ObjectId
+    +condiciones: List<Sintoma>
+    +conclusion: string
+    +validar(sintomas: List<Sintoma>): boolean
+}
+
+class Sintoma {
+    +id: ObjectId
+    +descripcion: string
+}
+
+class Diagnostico {
+    +id: ObjectId
+    +fecha: Date
+    +resultado: string
+    +usuario: string
+}
+
+class MotorInferencia {
+    -reglas: List<Regla>
+    +evaluar(sintomas: List<Sintoma>): Diagnostico
+}
+
+' ===== Backend (Node.js / Express) =====
+class APIController {
+    +postDiagnostico(req,res)
+    +getReglas(req,res)
+    +postRegla(req,res)
+    +putRegla(req,res)
+    +deleteRegla(req,res)
+    +getSintomas(req,res)
+    +postSintoma(req,res)
+    +putSintoma(req,res)
+    +deleteSintoma(req,res)
+    +getDiagnosticos(req,res)
+    +deleteDiagnostico(req,res)
+}
+
+class ReglaModel {
+    +create(regla: Regla)
+    +findAll(): List<Regla>
+    +findById(id:ObjectId): Regla
+    +update(id:ObjectId, data:Regla)
+    +delete(id:ObjectId)
+}
+
+class DiagnosticoModel {
+    +create(d: Diagnostico)
+    +findAll(): List<Diagnostico>
+    +findByUser(userId: string): List<Diagnostico>
+    +delete(id:ObjectId)
+}
+
+class SintomaModel {
+    +create(s: Sintoma)
+    +findAll(): List<Sintoma>
+    +findById(id:ObjectId): Sintoma
+    +update(id:ObjectId, data:Sintoma)
+    +delete(id:ObjectId)
+}
+
+' ===== Frontend (React) =====
+class App {
+    +render()
+}
+
+class QuestionForm {
+    +state: { respuestas }
+    +handleSubmit()
+}
+
+class ApiService {
+    +enviarSintomas(data: JSON): Promise<Diagnostico>
+    +obtenerReglas(): Promise<List<Regla>>
+    +crearRegla(r: Regla): Promise<Regla>
+    +actualizarRegla(id:string,r:Regla): Promise<Regla>
+    +eliminarRegla(id:string): Promise<void>
+    +crearSintoma(s:Sintoma): Promise<Sintoma>
+    +actualizarSintoma(id:string,s:Sintoma): Promise<Sintoma>
+    +eliminarSintoma(id:string): Promise<void>
+    +listarDiagnosticos(): Promise<List<Diagnostico>>
+    +eliminarDiagnostico(id:string): Promise<void>
+}
+
+class DiagnosticoView {
+    +props: {diagnostico: Diagnostico}
+    +render()
+}
+
+' ===== Relaciones Lógicas =====
+MotorInferencia --> Regla : usa
+MotorInferencia --> Diagnostico : produce
+Diagnostico --> Sintoma : incluye *
+Regla --> Sintoma : condiciones *
+
+APIController --> MotorInferencia : invoca
+APIController --> ReglaModel
+APIController --> DiagnosticoModel
+APIController --> SintomaModel
+
+ApiService --> APIController : llama API
+QuestionForm --> ApiService : consume
+App --> QuestionForm
+App --> DiagnosticoView
+
+@enduml
